@@ -46,13 +46,15 @@ EM_ASYNC_JS(void, _initSettings, (const char *pathPtr), {
 			FS.syncfs(true, (err) => err ? reject(err) : resolve());
 		});
 		
-		// Check if settings file exists and download if needed
-		if (!FS.analyzePath(settingsPath).exists) {
-			const response = await fetch("scummvm.ini");
-			if (response.ok) {
-				const text = await response.text();
-				FS.writeFile(settingsPath, text);
-			}
+		// Always re-download the settings file so the game list stays in sync with
+		// the server: the IDBFS-persisted copy may be stale (e.g. it predates newly
+		// added game entries). This file defines the game list rather than user
+		// preferences, so refreshing it on every launch is intended. If the fetch
+		// fails, any existing local copy is left untouched.
+		const response = await fetch("scummvm.ini");
+		if (response.ok) {
+			const text = await response.text();
+			FS.writeFile(settingsPath, text);
 		}
 	} catch (err) {
 		console.error("Error initializing files:", err);
